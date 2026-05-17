@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Activity - SkillFlow</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=premium-global-2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skillflow_ui.css') }}?v=motion-1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_pages.css') }}?v=premium-rest-1">
+</head>
+<body class="app-layout engagement-page">
+  <aside class="sidebar">
+    <div class="sidebar-header"><div class="logo-box"><div class="logo-icon"><svg width="28" height="28" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="url(#logoGrad)"/><path d="M10 20 Q16 8 22 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M8 14 Q16 26 24 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7"/><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop offset="0%" stop-color="#9b85ff"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs></svg></div><span class="logo-text">SkillFlow</span></div></div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard_page') }}" class="nav-item"><i class="fa-solid fa-home"></i><span>Dashboard</span></a>
+      <a href="{{ url_for('skill_categories_page') }}" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>Skill Categories</span></a>
+      <a href="{{ url_for('search_page') }}" class="nav-item"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></a>
+      <a href="{{ url_for('requests_page') }}" class="nav-item"><i class="fa-solid fa-handshake"></i><span>Requests</span></a>
+      <a href="{{ url_for('chat_page') }}" class="nav-item"><i class="fa-regular fa-message"></i><span>Chat</span></a>
+      <a href="{{ url_for('notifications_page') }}" class="nav-item"><i class="fa-solid fa-bell"></i><span>Notifications</span>{% if user_nav_unread_count %}<span class="nav-mini-badge">{{ user_nav_unread_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('reviews_page') }}" class="nav-item"><i class="fa-solid fa-star"></i><span>Reviews</span></a>
+      <a href="{{ url_for('daily_activity_page') }}" class="nav-item active"><i class="fa-solid fa-chart-line"></i><span>Daily Activity</span></a>
+      <a href="{{ url_for('profile_page') }}" class="nav-item"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer"><a href="{{ url_for('logout') }}" class="nav-item logout-item"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a></div>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-header engagement-header">
+      <div>
+        <h1>Daily Activity</h1>
+        <p>Track streaks, XP, rewards, badges, and recent SkillFlow activity.</p>
+      </div>
+    </div>
+
+    <section class="glass-panel engagement-summary-grid">
+      <div><strong>{{ user.current_streak or 0 }}</strong><span>Day Streak</span></div>
+      <div><strong>{{ user.xp_points or 0 }}</strong><span>Total XP</span></div>
+      <div><strong>{{ user.longest_streak or 0 }}</strong><span>Best Streak</span></div>
+    </section>
+
+    <section class="glass-panel reward-card">
+      <span class="engagement-icon"><i class="fa-solid fa-gift"></i></span>
+      <div><h2>Daily Reward</h2><p>Claim once every 24 hours for XP progress.</p></div>
+      <button class="engagement-action" id="btnClaimReward" {% if not engagement.can_claim_reward %}disabled{% endif %}>{{ 'Claim Reward' if engagement.can_claim_reward else 'Claimed' }}</button>
+    </section>
+
+    <div class="engagement-two-col">
+      <section class="glass-panel engagement-list">
+        <h2 class="section-title">Achievements</h2>
+        <div class="badge-grid">
+          {% for badge in engagement.badges %}
+          <span><i class="{{ badge.icon }}"></i> {{ badge.badge_name }}</span>
+          {% else %}<p class="engagement-empty">Earn badges from matches, chats, streaks, and premium.</p>{% endfor %}
+        </div>
+      </section>
+      <section class="glass-panel engagement-list">
+        <h2 class="section-title">Daily Recommended</h2>
+        {% for item in engagement.daily_users %}
+        <a class="mini-user-row" href="{{ url_for('public_profile_page', user_id=item.id) }}"><img src="{{ item.avatar_url }}" alt="{{ item.username }} avatar" loading="lazy" decoding="async"><span>{{ item.full_name or item.username }}</span></a>
+        {% else %}<p class="engagement-empty">Add more skills to improve recommendations.</p>{% endfor %}
+      </section>
+    </div>
+
+    <div class="engagement-two-col">
+      <section class="glass-panel engagement-list">
+        <h2 class="section-title">Leaderboard</h2>
+        {% for leader in engagement.leaderboard %}
+        <div class="leader-row"><img src="{{ leader.avatar_url }}" alt="{{ leader.username }} avatar" loading="lazy" decoding="async"><span>{{ leader.full_name or leader.username }}</span><strong>{{ leader.xp_points }} XP</strong></div>
+        {% else %}<p class="engagement-empty">No leaderboard data yet.</p>{% endfor %}
+      </section>
+      <section class="glass-panel engagement-list">
+        <h2 class="section-title">Recent Activity</h2>
+        {% for item in engagement.activity %}
+        <div class="activity-row"><span>{{ item.title }}</span><strong>+{{ item.points }} XP</strong></div>
+        {% else %}<p class="engagement-empty">Your activity will appear here.</p>{% endfor %}
+      </section>
+    </div>
+
+    <section class="glass-panel engagement-list">
+      <h2 class="section-title">Saved Users</h2>
+      {% for saved in engagement.saved_users %}
+      <a class="mini-user-row" href="{{ url_for('public_profile_page', user_id=saved.id) }}"><img src="{{ saved.avatar_url }}" alt="{{ saved.username }} avatar" loading="lazy" decoding="async"><span>{{ saved.full_name or saved.username }}</span></a>
+      {% else %}<p class="engagement-empty">Saved profiles will appear here.</p>{% endfor %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/skillflow_ui.js') }}?v=motion-1"></script>
+  <script src="{{ url_for('static', filename='js/engagement_pages.js') }}?v=nav-pages-1"></script>
+</body>
+</html>

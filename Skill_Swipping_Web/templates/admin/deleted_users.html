@@ -1,0 +1,53 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Deleted Users{% endblock %}
+{% block content %}
+<div class="admin-table-wrap admin-section">
+  <table class="admin-table deleted-users-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Email</th>
+        <th>Skills</th>
+        <th>Deleted</th>
+        <th>Source</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in deleted_users %}
+      <tr data-search-row>
+        <td>
+          <div class="admin-user-cell">
+            <img class="admin-user-avatar" src="{{ user.avatar_url }}" alt="{{ user.username }} avatar" loading="lazy" decoding="async">
+            <span>
+              <strong>{{ user.full_name or user.username }}</strong>
+              <small>#{{ user.id }} @{{ user.username }}</small>
+            </span>
+          </div>
+        </td>
+        <td>{{ user.email }}</td>
+        <td>
+          <strong>Offers:</strong> {{ user.skills_offered or '-' }}<br>
+          <strong>Wants:</strong> {{ user.skills_wanted or '-' }}
+        </td>
+        <td>{{ user.deleted_at or user.action_at or '-' }}</td>
+        <td>
+          {% if user.deleted_by_user %}
+          <span class="status-pill status-deleted">User deleted</span>
+          {% else %}
+          <span class="status-pill status-blocked">Admin deleted</span>
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('admin_restore_deleted_user', user_id=user.id) }}">
+            <button class="admin-action-btn" type="submit">Restore</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No deleted users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

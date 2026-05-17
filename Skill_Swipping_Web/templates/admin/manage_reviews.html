@@ -1,0 +1,42 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="admin-table-wrap admin-section">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Reviewer</th>
+        <th>Reviewed User</th>
+        <th>Rating</th>
+        <th>Experience</th>
+        <th>Feedback</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for review in reviews %}
+      <tr data-search-row>
+        <td>#{{ review.id }}</td>
+        <td>{{ review.reviewer_name or review.reviewer_username }}</td>
+        <td>{{ review.reviewed_name or review.reviewed_username }}</td>
+        <td>{{ review.rating }}/5</td>
+        <td>{{ review.experience_tag or '-' }}</td>
+        <td>{{ review.feedback or '-' }}</td>
+        <td>{{ review.created_at }}</td>
+        <td><span class="status-pill status-{{ review.status }}">{{ review.status|title }}</span></td>
+        <td class="admin-actions">
+          <form method="post" action="{{ url_for('admin_review_action', review_id=review.id, action='visible') }}"><button class="action-btn soft" type="submit">Show</button></form>
+          <form method="post" action="{{ url_for('admin_review_action', review_id=review.id, action='remove') }}"><button class="action-btn danger" type="submit">Remove</button></form>
+          <form method="post" action="{{ url_for('admin_review_action', review_id=review.id, action='delete') }}"><button class="action-btn danger" data-confirm="Delete this review?" type="submit">Delete</button></form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">No reviews found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - SkillFlow</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=premium-global-2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skillflow_ui.css') }}?v=motion-1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/settings_style.css') }}?v=premium-rest-1">
+</head>
+<body class="app-layout settings-page">
+  <aside class="sidebar">
+    <div class="sidebar-header"><div class="logo-box"><div class="logo-icon"><svg width="28" height="28" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="url(#logoGrad)"/><path d="M10 20 Q16 8 22 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M8 14 Q16 26 24 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7"/><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop offset="0%" stop-color="#9b85ff"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs></svg></div><span class="logo-text">SkillFlow</span></div></div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard_page') }}" class="nav-item"><i class="fa-solid fa-home"></i><span>Dashboard</span></a>
+      <a href="{{ url_for('skill_categories_page') }}" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>Skill Categories</span></a>
+      <a href="{{ url_for('search_page') }}" class="nav-item"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></a>
+      <a href="{{ url_for('requests_page') }}" class="nav-item"><i class="fa-solid fa-handshake"></i><span>Requests</span></a>
+      <a href="{{ url_for('chat_page') }}" class="nav-item"><i class="fa-regular fa-message"></i><span>Chat</span></a>
+      <a href="{{ url_for('notifications_page') }}" class="nav-item"><i class="fa-solid fa-bell"></i><span>Notifications</span>{% if user_nav_unread_count %}<span class="nav-mini-badge">{{ user_nav_unread_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('reviews_page') }}" class="nav-item"><i class="fa-solid fa-star"></i><span>Reviews</span></a>
+      <a href="{{ url_for('daily_activity_page') }}" class="nav-item"><i class="fa-solid fa-chart-line"></i><span>Daily Activity</span></a>
+      <a href="{{ url_for('profile_page') }}" class="nav-item"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer"><a href="{{ url_for('logout') }}" class="nav-item logout-item"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a></div>
+  </aside>
+
+  <main class="main-content">
+    <div class="settings-header">
+      <div>
+        <span class="settings-eyebrow">Account Control</span>
+        <h1>Settings</h1>
+        <p>Keep your SkillFlow identity, privacy, and account security current.</p>
+      </div>
+      <div class="settings-premium-card">
+        <i class="fa-solid fa-crown"></i>
+        <div>
+          <strong>{% if user.is_premium %}Premium Active{% else %}Free Plan{% endif %}</strong>
+          <span>{% if user.premium_expiry_date %}Until {{ user.premium_expiry_date }}{% else %}Premium status is managed by SkillFlow payments.{% endif %}</span>
+        </div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="settings-flashes">
+        {% for category, message in messages %}
+        <div class="settings-flash {{ category }}"><i class="fa-solid fa-circle-info"></i>{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <form class="settings-grid" method="post" action="{{ url_for('settings_page') }}">
+      <input type="hidden" name="action" value="account">
+      <input type="hidden" id="selectedAvatarUrl" name="avatar_url" value="{{ user.avatar_url or default_avatar }}">
+
+      <section class="settings-panel settings-profile-panel">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-user-pen"></i>
+          <div>
+            <h2>Profile Identity</h2>
+            <p>Change your username and display picture.</p>
+          </div>
+        </div>
+        <div class="settings-avatar-row">
+          <img id="settingsAvatarPreview" src="{{ user.avatar_url or default_avatar }}" alt="{{ user.username }} avatar">
+          <div>
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" value="{{ user.username }}" minlength="3" maxlength="25" pattern="[A-Za-z0-9_]+" required>
+            <small>Letters, numbers, and underscores only. Usernames must be unique.</small>
+          </div>
+        </div>
+        <div class="settings-avatar-grid" aria-label="Profile picture options">
+          {% for avatar in avatar_presets %}
+          <button type="button" class="settings-avatar-option {% if (user.avatar_url or default_avatar) == avatar.url %}selected{% endif %}" data-avatar-url="{{ avatar.url }}" aria-label="Use {{ avatar.name }} avatar">
+            <img src="{{ avatar.url }}" alt="{{ avatar.name }} avatar" loading="lazy">
+          </button>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="settings-panel">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-bell"></i>
+          <div>
+            <h2>Notification Preferences</h2>
+            <p>Choose which alerts SkillFlow should send.</p>
+          </div>
+        </div>
+        <label class="settings-toggle"><span>Email notifications for new requests</span><input type="checkbox" name="email_notifications" {% if user.email_notifications %}checked{% endif %}><i></i></label>
+        <label class="settings-toggle"><span>Skill match notifications</span><input type="checkbox" name="match_notifications" {% if user.match_notifications %}checked{% endif %}><i></i></label>
+      </section>
+
+      <section class="settings-panel">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-shield-halved"></i>
+          <div>
+            <h2>Privacy Settings</h2>
+            <p>Control discoverability and contact sharing.</p>
+          </div>
+        </div>
+        <label class="settings-toggle"><span>Make my profile public and searchable</span><input type="checkbox" name="profile_visibility" {% if user.profile_visibility %}checked{% endif %}><i></i></label>
+        <label class="settings-toggle"><span>Share contact details after paid swaps</span><input type="checkbox" name="contact_sharing" {% if user.contact_sharing %}checked{% endif %}><i></i></label>
+        <label class="settings-toggle"><span>Allow contact after payment</span><input type="checkbox" name="allow_contact_after_payment" {% if user.allow_contact_after_payment %}checked{% endif %}><i></i></label>
+      </section>
+
+      <div class="settings-actions">
+        <button type="submit" class="settings-primary-btn"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+      </div>
+    </form>
+
+    <section class="settings-grid settings-security-grid">
+      <form class="settings-panel" method="post" action="{{ url_for('settings_page') }}">
+        <input type="hidden" name="action" value="password">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-key"></i>
+          <div>
+            <h2>Change Password</h2>
+            <p>Use at least 8 characters for your new password.</p>
+          </div>
+        </div>
+        <div class="settings-form-stack">
+          <input type="password" name="current_password" placeholder="Current password" autocomplete="current-password">
+          <input type="password" name="new_password" placeholder="New password" autocomplete="new-password">
+          <input type="password" name="confirm_password" placeholder="Confirm new password" autocomplete="new-password">
+        </div>
+        <button type="submit" class="settings-secondary-btn"><i class="fa-solid fa-lock"></i> Update Password</button>
+      </form>
+
+      <form class="settings-panel" method="post" action="{{ url_for('settings_page') }}">
+        <input type="hidden" name="action" value="logout_all">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <div>
+            <h2>Logout All Devices</h2>
+            <p>Keep this session active and sign out other browser sessions.</p>
+          </div>
+        </div>
+        <button type="submit" class="settings-secondary-btn"><i class="fa-solid fa-power-off"></i> Logout Other Devices</button>
+      </form>
+
+      <form class="settings-panel settings-danger-panel" method="post" action="{{ url_for('settings_page') }}">
+        <input type="hidden" name="action" value="delete">
+        <div class="settings-section-title">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div>
+            <h2>Delete Account</h2>
+            <p>This disables your account and removes it from public discovery.</p>
+          </div>
+        </div>
+        <input type="text" name="confirm_delete" placeholder="Type {{ user.username }} to confirm">
+        <button type="submit" class="settings-danger-btn"><i class="fa-solid fa-trash"></i> Delete Account</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/settings_script.js') }}?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="notifications-page">
+  <div class="notification-page-actions">
+    <form method="post" action="{{ url_for('admin_notifications_mark_all_read') }}">
+      <button class="admin-button" type="submit"><i class="fa-solid fa-check-double"></i> Mark All as Read</button>
+    </form>
+  </div>
+
+  <div class="notification-filters">
+    <a class="{{ 'active' if status_filter == 'all' }}" href="{{ url_for('admin_notifications_page', filter='all') }}">All <span>{{ counts.all }}</span></a>
+    <a class="{{ 'active' if status_filter == 'unread' }}" href="{{ url_for('admin_notifications_page', filter='unread') }}">Unread <span>{{ counts.unread }}</span></a>
+    <a class="{{ 'active' if status_filter == 'read' }}" href="{{ url_for('admin_notifications_page', filter='read') }}">Read <span>{{ counts.read }}</span></a>
+  </div>
+
+  <section class="renewal-analytics">
+    <div class="renewal-card">
+      <span>Expiring Soon</span>
+      <strong>{{ renewal_stats.expiring_soon }}</strong>
+      <small>Premium users in next 7 days</small>
+    </div>
+    <div class="renewal-card">
+      <span>Expired Premium Users</span>
+      <strong>{{ renewal_stats.expired_premium_users }}</strong>
+      <small>Users past premium expiry</small>
+    </div>
+    <div class="renewal-card">
+      <span>Renewed Users</span>
+      <strong>{{ renewal_stats.renewed_users }}</strong>
+      <small>Successful renewals in 30 days</small>
+    </div>
+    <div class="renewal-card">
+      <span>Renewal Success Rate</span>
+      <strong>{{ renewal_stats.success_rate }}%</strong>
+      <small>Renewed after reminders</small>
+    </div>
+  </section>
+
+  <section class="admin-card admin-section renewal-log-card">
+    <div class="renewal-log-heading">
+      <span>Renewal Reminder Tracking</span>
+      <small>Daily 7d, 3d, 1d, and expiry reminders</small>
+    </div>
+    <div class="renewal-log-table">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Expiry Date</th>
+            <th>Reminder Type</th>
+            <th>Delivery</th>
+            <th>Renewal</th>
+            <th>Sent At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reminder in renewal_reminders %}
+          <tr>
+            <td>{{ reminder.full_name or reminder.username }}</td>
+            <td>{{ reminder.premium_expiry_date }}</td>
+            <td><span class="renewal-pill">{{ reminder.reminder_type }}</span></td>
+            <td>{{ reminder.delivery_status|title }}</td>
+            <td>{{ reminder.renewal_status|title }}</td>
+            <td>{{ reminder.sent_at or 'Pending' }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="renewal-empty">No renewal reminders sent yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="admin-card admin-section">
+    <span>Send User Notification</span>
+    <form class="admin-form" method="post" action="{{ url_for('admin_send_user_notification') }}">
+      <select name="target">
+        <option value="all">All users</option>
+        <option value="one">Selected user</option>
+      </select>
+      <select name="user_id">
+        <option value="">Choose user for selected-user send</option>
+        {% for user in users %}
+        <option value="{{ user.id }}">{{ user.full_name or user.username }} (@{{ user.username }})</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="notification_type" value="admin" placeholder="Notification type">
+      <input type="text" name="title" placeholder="Notification title" required>
+      <textarea name="message" placeholder="Notification message" required></textarea>
+      <button class="admin-button" type="submit"><i class="fa-solid fa-paper-plane"></i> Send Notification</button>
+    </form>
+  </section>
+
+  <section class="notification-list">
+    {% for item in notifications %}
+      <article class="notification-item {{ 'unread' if not item.is_read else 'read' }}" data-search-row>
+        <div class="notification-icon"><i class="{{ item.icon or 'fa-solid fa-bell' }}"></i></div>
+        <div class="notification-content">
+          <div class="notification-title-row">
+            <h2>{{ item.title }}</h2>
+            <span class="status-pill status-{{ 'active' if not item.is_read else 'reviewed' }}">{{ 'Unread' if not item.is_read else 'Read' }}</span>
+          </div>
+          <p>{{ item.message or 'No details provided.' }}</p>
+          <div class="notification-meta">
+            <span><i class="fa-solid fa-layer-group"></i> {{ item.notification_type|title }}</span>
+            {% if item.related_id %}<span><i class="fa-solid fa-link"></i> #{{ item.related_id }}</span>{% endif %}
+            <span><i class="fa-regular fa-clock"></i> {{ item.created_at }}</span>
+          </div>
+        </div>
+        <div class="notification-actions">
+          {% if not item.is_read %}
+            <form method="post" action="{{ url_for('admin_notification_action', notification_id=item.id, action='read') }}">
+              <button class="action-btn soft" type="submit"><i class="fa-solid fa-check"></i> Mark as Read</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin_notification_action', notification_id=item.id, action='delete') }}">
+            <button class="action-btn danger" type="submit" data-confirm="Delete this notification?"><i class="fa-solid fa-trash"></i> Delete</button>
+          </form>
+        </div>
+      </article>
+    {% else %}
+      <div class="admin-empty">No notifications found.</div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

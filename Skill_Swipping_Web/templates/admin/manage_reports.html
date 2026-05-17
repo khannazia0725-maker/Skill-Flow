@@ -1,0 +1,51 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="reports-feedback-page">
+<div class="admin-table-wrap admin-section admin-data-panel reports-feedback-table-wrap">
+  <table class="admin-table modern-admin-table reports-feedback-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Reporter</th>
+        <th>Reported User</th>
+        <th>Type</th>
+        <th>Description</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in reports %}
+      <tr data-search-row>
+        <td><span class="admin-id-pill">#{{ item.id }}</span></td>
+        <td><strong>{{ item.reporter_name }}</strong></td>
+        <td><strong>{{ item.reported_name }}</strong></td>
+        <td><span class="reports-feedback-type">{{ item.report_type or item.reason }}</span></td>
+        <td><span class="reports-feedback-description">{{ item.description or '-' }}</span></td>
+        <td><span class="reports-feedback-date">{{ item.created_at }}</span></td>
+        <td><span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span></td>
+        <td class="admin-actions reports-feedback-actions">
+          <form method="post" action="{{ url_for('admin_report_action', report_id=item.id, action='reviewed') }}"><button class="action-btn soft" type="submit">Reviewed</button></form>
+          <form method="post" action="{{ url_for('admin_report_action', report_id=item.id, action='resolved') }}"><button class="action-btn soft" type="submit">Resolve</button></form>
+          <form method="post" action="{{ url_for('admin_report_action', report_id=item.id, action='block') }}"><button class="action-btn danger" type="submit">Block User</button></form>
+          <form method="post" action="{{ url_for('admin_report_action', report_id=item.id, action='delete') }}"><button class="action-btn danger" data-confirm="Delete this report?" type="submit">Delete</button></form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="8">
+          <div class="admin-empty-state">
+            <i class="fa-solid fa-flag"></i>
+            <strong>No reports found.</strong>
+            <span>User reports and feedback will appear here.</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+<section class="admin-toolbar admin-section">
+  <div class="admin-toolbar-search">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span>Search by participant, skill, status, payment, or date.</span>
+  </div>
+  <div class="admin-filter-chips">
+    <span class="admin-filter-chip"><i class="fa-solid fa-circle-check"></i> Accepted</span>
+    <span class="admin-filter-chip warn"><i class="fa-solid fa-clock"></i> Pending</span>
+    <span class="admin-filter-chip danger"><i class="fa-solid fa-xmark"></i> Rejected</span>
+  </div>
+</section>
+
+<div class="admin-table-wrap admin-section admin-data-panel">
+  <table class="admin-table request-admin-table modern-admin-table">
+    <thead>
+      <tr>
+        <th>Request</th>
+        <th>Sender</th>
+        <th>Receiver</th>
+        <th>Skill Match</th>
+        <th>Request Status</th>
+        <th>Payment</th>
+        <th>Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in requests_list %}
+      {% set has_match = (item.sender_teaches or item.skill_offered) and (item.sender_learns or item.skill_requested) %}
+      <tr data-search-row>
+        <td><span class="admin-id-pill">#{{ item.id }}</span></td>
+        <td>
+          <div class="admin-stack">
+            <strong>{{ item.sender_name }}</strong>
+            <span class="admin-muted">Teaches: {{ item.sender_teaches or item.skill_offered or '-' }}</span>
+            <span class="admin-muted">Learns: {{ item.sender_learns or item.skill_requested or '-' }}</span>
+          </div>
+        </td>
+        <td>
+          <div class="admin-stack">
+            <strong>{{ item.receiver_name }}</strong>
+            <span class="admin-muted">Teaches: {{ item.receiver_teaches or '-' }}</span>
+            <span class="admin-muted">Learns: {{ item.receiver_learns or '-' }}</span>
+          </div>
+        </td>
+        <td>
+          {% if has_match %}
+          <span class="status-pill status-active"><i class="fa-solid fa-link"></i> Matched</span>
+          {% else %}
+          <span class="status-pill status-under_review"><i class="fa-solid fa-magnifying-glass-chart"></i> Review</span>
+          {% endif %}
+        </td>
+        <td><span class="status-pill status-{{ item.status }}"><i class="fa-solid fa-circle-dot"></i> {{ item.status }}</span></td>
+        <td><span class="status-pill status-{{ item.payment_status }}"><i class="fa-solid fa-credit-card"></i> {{ item.payment_status }}</span></td>
+        <td>
+          <div class="admin-stack">
+            <strong>{{ item.created_at or '-' }}</strong>
+            {% if item.payment_date %}<span class="admin-muted">Paid {{ item.payment_date }}</span>{% endif %}
+          </div>
+        </td>
+        <td>
+          <div class="admin-actions request-row-actions">
+            <form method="post" action="{{ url_for('admin_request_action', request_id=item.id, action='accepted') }}">
+              <button class="admin-action-btn request-action-icon" type="submit" aria-label="Accept request" title="Accept">
+                <i class="fa-solid fa-check"></i>
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('admin_request_action', request_id=item.id, action='rejected') }}">
+              <button class="admin-action-btn admin-action-danger request-action-icon" type="submit" aria-label="Reject request" title="Reject">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="8">
+          <div class="admin-empty-state">
+            <i class="fa-solid fa-handshake-slash"></i>
+            <strong>No requests found.</strong>
+            <span>Skill exchange requests will appear here when users connect.</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

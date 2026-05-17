@@ -1,0 +1,104 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Daily Activity{% endblock %}
+{% block content %}
+<div class="daily-activity-page">
+<section class="admin-grid admin-section">
+  <article class="admin-card daily-activity-stat"><span>Total XP</span><strong>{{ stats.total_xp }}</strong></article>
+  <article class="admin-card daily-activity-stat"><span>Daily Rewards</span><strong>{{ stats.rewards }}</strong></article>
+  <article class="admin-card daily-activity-stat"><span>Active Streaks</span><strong>{{ stats.active_streaks }}</strong></article>
+  <article class="admin-card daily-activity-stat"><span>Badges Earned</span><strong>{{ stats.badges }}</strong></article>
+</section>
+
+<section class="admin-section">
+  <h2>User XP & Streaks</h2>
+  <div class="admin-table-wrap admin-data-panel">
+    <table class="admin-table modern-admin-table daily-activity-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>XP</th>
+          <th>Current Streak</th>
+          <th>Best Streak</th>
+          <th>Last Reward</th>
+          <th>Last Activity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in leaders %}
+        <tr data-search-row>
+          <td>
+            <div class="daily-activity-user">
+              <strong>{{ user.full_name or user.username }}</strong>
+              <small>@{{ user.username }} - #{{ user.id }}</small>
+            </div>
+          </td>
+          <td><span class="daily-activity-number">{{ user.xp_points }}</span></td>
+          <td><span class="status-pill status-active">{{ user.current_streak }}</span></td>
+          <td><span class="status-pill status-verified">{{ user.longest_streak }}</span></td>
+          <td>{{ user.last_reward_claimed_at or '-' }}</td>
+          <td>{{ user.last_activity_date or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">
+            <div class="admin-empty-state">
+              <i class="fa-solid fa-fire"></i>
+              <strong>No activity users found.</strong>
+              <span>User XP and streak records will appear here.</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="admin-section">
+  <h2>Recent Activity</h2>
+  <div class="admin-table-wrap admin-data-panel">
+    <table class="admin-table modern-admin-table daily-activity-table daily-activity-recent-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>User</th>
+          <th>Type</th>
+          <th>Title</th>
+          <th>Points</th>
+          <th>Related</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in activity %}
+        <tr data-search-row>
+          <td>#{{ item.id }}</td>
+          <td>
+            <div class="daily-activity-user">
+              <strong>{{ item.full_name or item.username }}</strong>
+              <small>@{{ item.username }}</small>
+            </div>
+          </td>
+          <td><span class="status-pill status-active">{{ item.activity_type }}</span></td>
+          <td>{{ item.title }}</td>
+          <td><span class="daily-activity-points">+{{ item.points }}</span></td>
+          <td>{{ item.related_id or '-' }}</td>
+          <td>{{ item.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7">
+            <div class="admin-empty-state">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <strong>No activity entries found.</strong>
+              <span>Recent user activity will appear here.</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}

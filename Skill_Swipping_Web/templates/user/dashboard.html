@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Skill Swapping</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=premium-global-2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/skillflow_ui.css') }}?v=motion-1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard_style.css') }}?v=dashboard-polish-1">
+</head>
+
+<body class="app-layout dashboard-page">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo-box">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="15" fill="url(#logoGrad)" />
+                        <path d="M10 20 Q16 8 22 20" stroke="white" stroke-width="2.5" stroke-linecap="round"
+                            fill="none" />
+                        <path d="M8 14 Q16 26 24 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"
+                            opacity="0.7" />
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#9b85ff" />
+                                <stop offset="100%" stop-color="#7C3AED" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <span class="logo-text">SkillFlow</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard_page') }}" class="nav-item active">
+                <i class="fa-solid fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('skill_categories_page') }}" class="nav-item">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Skill Categories</span>
+            </a>
+            <a href="{{ url_for('search_page') }}" class="nav-item">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>Search</span>
+            </a>
+            <a href="{{ url_for('requests_page') }}" class="nav-item">
+                <i class="fa-solid fa-handshake"></i>
+                <span>Requests</span>
+            </a>
+            <a href="{{ url_for('chat_page') }}" class="nav-item">
+                <i class="fa-regular fa-message"></i>
+                <span>Chat</span>
+            </a>
+            <a href="{{ url_for('notifications_page') }}" class="nav-item">
+                <i class="fa-solid fa-bell"></i>
+                <span>Notifications</span>
+                {% if user_nav_unread_count %}<span class="nav-mini-badge">{{ user_nav_unread_count }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('reviews_page') }}" class="nav-item">
+                <i class="fa-solid fa-star"></i>
+                <span>Reviews</span>
+            </a>
+            <a href="{{ url_for('daily_activity_page') }}" class="nav-item">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Daily Activity</span>
+            </a>
+            <a href="{{ url_for('profile_page') }}" class="nav-item">
+                <i class="fa-solid fa-user"></i>
+                <span>Profile</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('logout') }}" class="nav-item logout-item">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-left">
+                <h1>Dashboard</h1>
+                <p>Learn, Teach & Grow Together</p>
+            </div>
+            <div class="header-right">
+                <section class="glass-panel profile-welcome-card" onclick="window.location.href='{{ url_for('profile_page') }}'">
+                    <img src="{{ user.avatar_url }}" alt="Avatar" class="profile-welcome-avatar">
+                    <div>
+                        <span>Welcome back</span>
+                        <strong>{{ user.full_name.split(' ')[0] if user.full_name else user.username }}</strong>
+                    </div>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </section>
+            </div>
+        </header>
+
+        <div class="dashboard-content">
+            <section class="glass-panel welcome-section dashboard-hero-full">
+                <div class="welcome-icon">
+                    <i class="fa-solid fa-rocket"></i>
+                </div>
+                <div class="welcome-right">
+                    <h2>Let's Get Started!</h2>
+                    <p>Add the skills you want to teach and the skills you want to learn.</p>
+                </div>
+                <div class="welcome-actions">
+                    <button class="btn-primary" onclick="window.location.href='{{ url_for('profile_page') }}'">Add Skill to Teach</button>
+                    <button class="btn-secondary" onclick="window.location.href='{{ url_for('profile_page') }}'">Add Skill to Learn</button>
+                </div>
+            </section>
+
+            <div class="dashboard-grid">
+                <div class="dashboard-left-col">
+                    <section class="dashboard-stat-grid">
+                        <article class="dashboard-stat-card">
+                            <span class="stat-card-icon"><i class="fa-solid fa-user-group"></i></span>
+                            <div>
+                                <span>Total Requests</span>
+                                <strong>{{ stats.sent + stats.received }}</strong>
+                                <small><i class="fa-solid fa-arrow-trend-up"></i> Active this month</small>
+                            </div>
+                        </article>
+                        <article class="dashboard-stat-card">
+                            <span class="stat-card-icon"><i class="fa-regular fa-circle-check"></i></span>
+                            <div>
+                                <span>Completed</span>
+                                <strong>{{ stats.accepted }}</strong>
+                                <small><i class="fa-solid fa-arrow-trend-up"></i> Matched swaps</small>
+                            </div>
+                        </article>
+                        <article class="dashboard-stat-card">
+                            <span class="stat-card-icon"><i class="fa-regular fa-clock"></i></span>
+                            <div>
+                                <span>In Progress</span>
+                                <strong>{{ stats.pending }}</strong>
+                                <small><i class="fa-solid fa-arrow-trend-up"></i> Pending now</small>
+                            </div>
+                        </article>
+                        <article class="dashboard-stat-card">
+                            <span class="stat-card-icon"><i class="fa-regular fa-star"></i></span>
+                            <div>
+                                <span>XP Points</span>
+                                <strong>{{ user.xp_points or 0 }}</strong>
+                                <small><i class="fa-solid fa-arrow-trend-up"></i> Growing steadily</small>
+                            </div>
+                        </article>
+                    </section>
+
+                    <!-- Recommended Users -->
+                    <div class="glass-panel recommended-panel">
+                        <div class="panel-title-row">
+                            <h3 class="section-title">Recommended Users</h3>
+                            <a href="{{ url_for('search_page') }}">View All</a>
+                        </div>
+                        <div class="recommended-users-list">
+                            {% for r_user in recommended_users %}
+                            <div class="recommended-user-item">
+                                <div class="r-user-info">
+                                    <img src="{{ r_user.avatar_url }}" loading="lazy" decoding="async"
+                                        class="r-user-avatar">
+                                    <span class="r-user-identity">
+                                        <span class="r-user-name">{{ r_user.full_name if r_user.full_name else r_user.username }}</span>
+                                        <span class="r-user-username">@{{ r_user.username }}</span>
+                                    </span>
+                                </div>
+                                <div class="r-user-skills">
+                                    <div class="r-skill"><span class="r-skill-label teach">Teaches:</span> <span
+                                            class="r-skill-val">{{ r_user.skills_offered if r_user.skills_offered else
+                                            'None' }}</span></div>
+                                    <div class="r-skill"><span class="r-skill-label learn">Wants to Learn:</span> <span
+                                            class="r-skill-val">{{ r_user.skills_wanted if r_user.skills_wanted else
+                                            'None' }}</span></div>
+                                </div>
+                                <div class="r-user-actions">
+                                    <a class="btn-view-profile-dashboard" href="{{ url_for('public_profile_page', user_id=r_user.id) }}">
+                                        View Profile
+                                    </a>
+                                    {% set relationship = r_user.relationship if r_user.relationship else {'can_request': True, 'label': 'Send Request', 'status': 'none'} %}
+                                    {% if relationship.can_request %}
+                                    <button class="btn-send-request" data-receiver-id="{{ r_user.id }}"
+                                        data-skill-requested="{{ r_user.skills_offered.split(',')[0] if r_user.skills_offered else 'Skill' }}"
+                                        data-skill-offered="{{ user.skills_offered.split(',')[0] if user.skills_offered else 'Skill' }}"
+                                        onclick="sendRequestDashboard(this.dataset.receiverId, this.dataset.skillRequested, this.dataset.skillOffered)">
+                                        Send Request
+                                    </button>
+                                    {% else %}
+                                    {% set status_label = 'Unlocked' if relationship.status == 'unlocked' else 'Already Matched' if relationship.status == 'matched' else 'Accepted' if relationship.status == 'accepted' else relationship.label %}
+                                    <button class="btn-send-request request-status-button" type="button"
+                                        data-request-status="{{ relationship.status }}"
+                                        data-request-label="{{ status_label }}"
+                                        onclick="showRequestStatusToast(this.dataset.requestStatus, this.dataset.requestLabel)">
+                                        {{ status_label }}
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if not recommended_users %}
+                            <p class="empty-recommendations">No recommended users at the moment.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="dashboard-analytics-row">
+                        <section class="glass-panel dashboard-chart-card monthly-activity-card">
+                            <div class="panel-title-row">
+                                <h3 class="section-title">Monthly User Activity</h3>
+                                <span>This Month</span>
+                            </div>
+                            <div class="mini-line-chart">
+                                <svg viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label="Monthly user activity line chart">
+                                    <defs>
+                                        <linearGradient id="dashboardLineGradient" x1="0" y1="0" x2="1" y2="0">
+                                            <stop offset="0%" stop-color="#c4b5fd" />
+                                            <stop offset="48%" stop-color="#8b5cf6" />
+                                            <stop offset="100%" stop-color="#5b21b6" />
+                                        </linearGradient>
+                                        <linearGradient id="dashboardAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22" />
+                                            <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0" />
+                                        </linearGradient>
+                                    </defs>
+                                    <path class="line-chart-grid" d="M0 40 H640 M0 95 H640 M0 150 H640" />
+                                    <path class="line-chart-area" d="M18 170 C72 134 104 126 150 144 C202 166 232 82 286 104 C340 126 366 78 420 74 C480 68 510 36 622 48 L622 220 L18 220 Z" />
+                                    <path class="line-chart-path" d="M18 170 C72 134 104 126 150 144 C202 166 232 82 286 104 C340 126 366 78 420 74 C480 68 510 36 622 48" />
+                                    <g class="line-chart-points">
+                                        <circle cx="18" cy="170" r="6" data-tooltip="Week 1: 36% active"></circle>
+                                        <circle cx="150" cy="144" r="6" data-tooltip="Week 2: 52% active"></circle>
+                                        <circle cx="286" cy="104" r="6" data-tooltip="Week 3: 68% active"></circle>
+                                        <circle cx="420" cy="74" r="6" data-tooltip="Week 4: 76% active"></circle>
+                                        <circle cx="622" cy="48" r="7" data-tooltip="This week: 92% active"></circle>
+                                    </g>
+                                </svg>
+                                <span class="line-chart-tooltip" aria-hidden="true"></span>
+                            </div>
+                            <div class="chart-axis"><span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span></div>
+                        </section>
+
+                        <div class="dashboard-analytics-side">
+                            <section class="glass-panel dashboard-chart-card progress-card">
+                                <h3 class="section-title">Your Progress</h3>
+                                <div class="progress-ring" style="--progress: 75;">
+                                    <strong>75%</strong>
+                                    <span>Complete</span>
+                                </div>
+                            </section>
+
+                            <section class="glass-panel dashboard-chart-card streak-card">
+                                <h3 class="section-title">Streak & XP</h3>
+                                <div class="streak-summary">
+                                    <span><i class="fa-solid fa-fire"></i></span>
+                                    <strong>{{ user.current_streak or 0 }}</strong>
+                                    <small>Day Streak</small>
+                                </div>
+                                <div class="xp-row">
+                                    <span>Total XP</span>
+                                    <strong>{{ user.xp_points or 0 }}</strong>
+                                </div>
+                                <div class="progress-line"><span style="width: 72%;"></span></div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-right-col">
+                    <section class="glass-panel daily-activity-card">
+                        <div class="panel-title-row">
+                            <h3 class="section-title">Daily Activity</h3>
+                            <a href="{{ url_for('daily_activity_page') }}">View All</a>
+                        </div>
+                        <div class="activity-ring" style="--progress: 82;">
+                            <strong><i class="fa-solid fa-fire"></i> {{ user.current_streak or 0 }}</strong>
+                            <span>Day Streak</span>
+                        </div>
+                    </section>
+
+                    <section class="glass-panel right-skill-card">
+                        <div class="panel-title-row">
+                            <h3 class="section-title">Skill Setup</h3>
+                            <a href="{{ url_for('profile_page') }}">Edit</a>
+                        </div>
+                        <div class="right-skill-actions">
+                            <button type="button" onclick="window.location.href='{{ url_for('profile_page') }}'">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                                <span>Add Skill to Teach</span>
+                            </button>
+                            <button type="button" onclick="window.location.href='{{ url_for('profile_page') }}'">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                                <span>Add Skill to Learn</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="go-premium-card">
+                        <div>
+                            <h3>{% if engagement.premium_active %}Premium Active{% else %}Go Premium{% endif %}</h3>
+                            <p>{% if engagement.premium_active %}Your premium chat access is active.{% else %}Unlock all premium features and grow faster.{% endif %}</p>
+                        </div>
+                        <i class="fa-solid fa-crown"></i>
+                        <button onclick="window.location.href='{{ url_for('requests_page') }}'">
+                            {% if engagement.premium_active %}View Access{% else %}Upgrade Now{% endif %}
+                        </button>
+                    </section>
+
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='js/skillflow_ui.js') }}?v=motion-1"></script>
+    <script src="{{ url_for('static', filename='js/dashboard_script.js') }}?v=engagement-1"></script>
+</body>
+
+</html>

@@ -1,0 +1,371 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Admin Activity Logs{% endblock %}
+{% block content %}
+<div class="activity-logs-page">
+  <section class="activity-logs-stats">
+    <article class="activity-logs-stat-card">
+      <span>TOTAL LOGS</span>
+      <strong>{{ total_logs }}</strong>
+    </article>
+    <article class="activity-logs-stat-card">
+      <span>TODAY&rsquo;S LOGS</span>
+      <strong data-activity-stat="today">0</strong>
+    </article>
+    <article class="activity-logs-stat-card">
+      <span>ACCOUNT CHANGE LOGS</span>
+      <strong data-activity-stat="account">0</strong>
+    </article>
+    <article class="activity-logs-stat-card">
+      <span>SECURITY LOGS</span>
+      <strong data-activity-stat="security">0</strong>
+    </article>
+  </section>
+
+  <form class="activity-logs-filter-card" method="get" action="{{ url_for('admin_activity_logs_page') }}">
+    <div class="activity-logs-filter-fields">
+      <label>
+        <span>Search</span>
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Admin, action, target, IP">
+      </label>
+      <label>
+        <span>Action</span>
+        <select name="action">
+          <option value="">All actions</option>
+          {% for action in action_options %}
+          <option value="{{ action }}" {% if action_filter == action %}selected{% endif %}>{{ action.replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>Target</span>
+        <select name="target">
+          <option value="">All targets</option>
+          {% for target in target_options %}
+          <option value="{{ target }}" {% if target_filter == target %}selected{% endif %}>{{ target.replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>From Date</span>
+        <input type="date" name="from_date" value="{{ from_date }}">
+      </label>
+      <label>
+        <span>To Date</span>
+        <input type="date" name="to_date" value="{{ to_date }}">
+      </label>
+    </div>
+    <div class="activity-logs-filter-actions">
+      <button class="admin-button" type="submit"><i class="fa-solid fa-filter"></i> Apply</button>
+      <a class="action-btn soft" href="{{ url_for('admin_activity_logs_page') }}"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+      <button class="action-btn soft" type="button" data-export-activity-logs><i class="fa-solid fa-file-export"></i> Export</button>
+      <button class="action-btn danger" type="submit" form="activityLogsClearForm" data-confirm="Clear all admin activity logs? This cannot be undone."><i class="fa-solid fa-trash"></i> Clear Reports</button>
+    </div>
+  </form>
+  <form id="activityLogsClearForm" class="activity-logs-clear-form" method="post" action="{{ url_for('admin_activity_logs_clear') }}"></form>
+
+  <section class="activity-logs-charts">
+    <article class="activity-logs-chart-card">
+      <div class="activity-logs-card-head">
+        <span class="admin-eyebrow">Timeline</span>
+        <h2>Logs Over Time</h2>
+      </div>
+      <div class="activity-logs-chart-wrap">
+        <canvas id="activityLogsLineChart"></canvas>
+      </div>
+    </article>
+    <article class="activity-logs-chart-card">
+      <div class="activity-logs-card-head">
+        <span class="admin-eyebrow">Actions</span>
+        <h2>Action Distribution</h2>
+      </div>
+      <div class="activity-logs-chart-wrap activity-logs-donut-wrap">
+        <canvas id="activityLogsDonutChart"></canvas>
+      </div>
+    </article>
+  </section>
+
+  <section class="activity-logs-heatmap-card">
+    <div class="activity-logs-card-head">
+      <span class="admin-eyebrow">Heatmap</span>
+      <h2>Activity by Day &amp; Time</h2>
+    </div>
+    <div class="activity-logs-heatmap" id="activityLogsHeatmap" aria-label="Activity by day and time"></div>
+  </section>
+
+  <div class="admin-table-wrap admin-data-panel activity-log-table-wrap">
+    <table class="admin-table activity-log-table">
+      <thead>
+        <tr>
+          <th>Date & Time</th>
+          <th>Admin</th>
+          <th>Action</th>
+          <th>Affected Item</th>
+          <th>Status</th>
+          <th>IP / Device</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr data-search-row>
+          <td>
+            <strong>{{ log.created_at }}</strong>
+            <small>#{{ log.id }}</small>
+          </td>
+          <td>
+            <strong>{{ log.admin_name or 'System' }}</strong>
+            <small>ID {{ log.admin_id if log.admin_id is not none else '-' }}</small>
+          </td>
+          <td>
+            <span class="status-pill status-active">{{ log.action_label or log.action_type.replace('_', ' ')|title }}</span>
+            {% if log.details %}<small>{{ log.details }}</small>{% endif %}
+          </td>
+          <td>
+            <strong>{{ log.target_label or log.username or '-' }}</strong>
+            <small>{{ (log.target_type or 'item').replace('_', ' ')|title }}{% if log.target_id %} #{{ log.target_id }}{% elif log.user_id %} #{{ log.user_id }}{% endif %}</small>
+          </td>
+          <td>
+            {% if log.account_status %}
+            <span class="status-pill status-{{ log.account_status|lower|replace(' ', '_') }}">{{ log.account_status }}</span>
+            {% else %}
+            <span class="admin-muted">Recorded</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ log.ip_address or '-' }}</strong>
+            <small title="{{ log.user_agent or '' }}">{{ (log.user_agent or 'Device unavailable')|truncate(72) }}</small>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">
+            <div class="admin-empty-state">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <strong>No activity logs found.</strong>
+              <span>Admin actions will appear here automatically.</span>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% if total_pages > 1 %}
+<nav class="admin-pagination" aria-label="Activity log pages">
+  <a class="action-btn soft {% if page <= 1 %}disabled{% endif %}" href="{{ url_for('admin_activity_logs_page', q=search_query, action=action_filter, target=target_filter, from_date=from_date, to_date=to_date, page=page - 1) if page > 1 else '#' }}"><i class="fa-solid fa-chevron-left"></i> Previous</a>
+  <span>Page {{ page }} of {{ total_pages }}</span>
+  <a class="action-btn soft {% if page >= total_pages %}disabled{% endif %}" href="{{ url_for('admin_activity_logs_page', q=search_query, action=action_filter, target=target_filter, from_date=from_date, to_date=to_date, page=page + 1) if page < total_pages else '#' }}">Next <i class="fa-solid fa-chevron-right"></i></a>
+</nav>
+{% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const activityLogsData = [
+    {% for log in logs %}
+    {
+      id: {{ log.id|tojson }},
+      created_at: {{ (log.created_at|string)|tojson }},
+      action_type: {{ (log.action_type or '')|tojson }},
+      action_label: {{ (log.action_label or log.action_type or '')|tojson }},
+      target_type: {{ (log.target_type or '')|tojson }},
+      account_status: {{ (log.account_status or '')|tojson }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  (function initActivityLogsDashboard() {
+    const colors = {
+      blue: '#2563EB',
+      purple: '#7C3AED',
+      green: '#22C55E',
+      amber: '#F59E0B',
+      red: '#EF4444',
+      muted: document.body.classList.contains('admin-theme-dark') ? '#94A3B8' : '#64748B',
+      text: document.body.classList.contains('admin-theme-dark') ? '#E5E7EB' : '#0F172A'
+    };
+
+    function parseLogDate(value) {
+      if (!value) return null;
+      const parsed = new Date(String(value).replace(' ', 'T'));
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function isAccountChange(log) {
+      const value = `${log.action_type} ${log.action_label} ${log.target_type}`.toLowerCase();
+      return value.includes('user') || value.includes('account') || value.includes('profile') || value.includes('premium') || value.includes('restore') || value.includes('block') || value.includes('delete') || value.includes('verify');
+    }
+
+    function isSecurityEvent(log) {
+      const value = `${log.action_type} ${log.action_label}`.toLowerCase();
+      return value.includes('login') || value.includes('logout') || value.includes('password') || value.includes('security') || value.includes('email');
+    }
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayCount = activityLogsData.filter((log) => {
+      const date = parseLogDate(log.created_at);
+      return date && date.toISOString().slice(0, 10) === todayKey;
+    }).length;
+    const accountCount = activityLogsData.filter(isAccountChange).length;
+    const securityCount = activityLogsData.filter(isSecurityEvent).length;
+
+    document.querySelector('[data-activity-stat="today"]').textContent = todayCount;
+    document.querySelector('[data-activity-stat="account"]').textContent = accountCount;
+    document.querySelector('[data-activity-stat="security"]').textContent = securityCount;
+
+    function buildTimeSeries() {
+      const map = new Map();
+      activityLogsData.forEach((log) => {
+        const date = parseLogDate(log.created_at);
+        if (!date) return;
+        const key = date.toISOString().slice(0, 10);
+        map.set(key, (map.get(key) || 0) + 1);
+      });
+      const entries = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      if (!entries.length) return { labels: ['No logs'], values: [0] };
+      return {
+        labels: entries.map(([label]) => label),
+        values: entries.map(([, value]) => value)
+      };
+    }
+
+    function buildActionDistribution() {
+      const map = new Map();
+      activityLogsData.forEach((log) => {
+        const label = (log.action_label || log.action_type || 'Unknown').replace(/_/g, ' ');
+        map.set(label, (map.get(label) || 0) + 1);
+      });
+      const entries = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (!entries.length) return { labels: ['No logs'], values: [1], empty: true };
+      return {
+        labels: entries.map(([label]) => label),
+        values: entries.map(([, value]) => value),
+        empty: false
+      };
+    }
+
+    function renderCharts() {
+      if (!window.Chart) return;
+      const lineCanvas = document.getElementById('activityLogsLineChart');
+      const donutCanvas = document.getElementById('activityLogsDonutChart');
+      if (lineCanvas) {
+        const data = buildTimeSeries();
+        const context = lineCanvas.getContext('2d');
+        const gradient = context.createLinearGradient(0, 0, 0, 260);
+        gradient.addColorStop(0, 'rgba(124, 58, 237, 0.28)');
+        gradient.addColorStop(1, 'rgba(124, 58, 237, 0)');
+        new Chart(lineCanvas, {
+          type: 'line',
+          data: {
+            labels: data.labels,
+            datasets: [{
+              data: data.values,
+              borderColor: colors.purple,
+              backgroundColor: gradient,
+              borderWidth: 3,
+              fill: true,
+              tension: 0.42,
+              pointRadius: 3,
+              pointBackgroundColor: '#fff',
+              pointBorderColor: colors.purple,
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: colors.muted, font: { weight: 700 } } },
+              y: { beginAtZero: true, ticks: { color: colors.muted, precision: 0, font: { weight: 700 } }, grid: { color: 'rgba(148, 163, 184, 0.16)' } }
+            }
+          }
+        });
+      }
+      if (donutCanvas) {
+        const data = buildActionDistribution();
+        new Chart(donutCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: data.labels,
+            datasets: [{
+              data: data.values,
+              backgroundColor: data.empty ? ['#CBD5E1'] : [colors.purple, colors.blue, colors.green, colors.amber, colors.red, '#8B5CF6'],
+              borderColor: document.body.classList.contains('admin-theme-dark') ? '#111827' : '#F8FAFC',
+              borderWidth: 4,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: colors.muted, boxWidth: 10, font: { weight: 700 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderHeatmap() {
+      const container = document.getElementById('activityLogsHeatmap');
+      if (!container) return;
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const labels = ['12AM', '4AM', '8AM', '12PM', '4PM', '8PM'];
+      const grid = days.map(() => labels.map(() => 0));
+      activityLogsData.forEach((log) => {
+        const date = parseLogDate(log.created_at);
+        if (!date) return;
+        const dayIndex = (date.getDay() + 6) % 7;
+        const hourIndex = Math.min(labels.length - 1, Math.floor(date.getHours() / 4));
+        grid[dayIndex][hourIndex] += 1;
+      });
+      const maxValue = Math.max(1, ...grid.flat());
+      container.innerHTML = [
+        '<span></span>',
+        ...labels.map((label) => `<strong>${label}</strong>`),
+        ...days.flatMap((day, dayIndex) => [
+          `<strong>${day}</strong>`,
+          ...labels.map((label, hourIndex) => {
+            const value = grid[dayIndex][hourIndex];
+            const opacity = value ? 0.16 + (value / maxValue) * 0.74 : 0.07;
+            return `<span class="activity-logs-heat-cell" title="${day} ${label}: ${value}" style="background: rgba(124, 58, 237, ${opacity.toFixed(2)});"></span>`;
+          })
+        ])
+      ].join('');
+    }
+
+    function csvEscape(value) {
+      const text = String(value || '').replace(/\s+/g, ' ').trim();
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    function exportVisibleLogs() {
+      const rows = Array.from(document.querySelectorAll('.activity-log-table tbody tr[data-search-row]'))
+        .filter((row) => !row.hidden);
+      const header = ['Date & Time', 'Admin', 'Action', 'Affected Item', 'Status', 'IP/Device'];
+      const csvRows = [header.map(csvEscape).join(',')];
+      rows.forEach((row) => {
+        const cells = Array.from(row.children).slice(0, 6).map((cell) => cell.innerText);
+        csvRows.push(cells.map(csvEscape).join(','));
+      });
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `admin-activity-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      link.remove();
+    }
+
+    document.querySelector('[data-export-activity-logs]')?.addEventListener('click', exportVisibleLogs);
+    renderCharts();
+    renderHeatmap();
+  })();
+</script>
+{% endblock %}

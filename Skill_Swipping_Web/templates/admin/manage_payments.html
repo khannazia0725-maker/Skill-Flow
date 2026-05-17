@@ -1,0 +1,99 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<section class="admin-grid admin-section admin-metric-grid">
+  <article class="admin-card admin-metric-card"><span>Total Payments</span><strong>{{ analytics.total }}</strong><i class="fa-solid fa-receipt"></i></article>
+  <article class="admin-card admin-metric-card"><span>Successful</span><strong>{{ analytics.successful }}</strong><i class="fa-solid fa-circle-check"></i></article>
+  <article class="admin-card admin-metric-card"><span>Pending</span><strong>{{ analytics.pending }}</strong><i class="fa-solid fa-clock"></i></article>
+  <article class="admin-card admin-metric-card"><span>Failed</span><strong>{{ analytics.failed }}</strong><i class="fa-solid fa-triangle-exclamation"></i></article>
+</section>
+
+<section class="plans-grid admin-section payment-summary-grid">
+  <article class="admin-plan">
+    <div class="admin-plan-icon"><i class="fa-solid fa-unlock-keyhole"></i></div>
+    <h2>SkillFlow Chat Unlock</h2>
+    <p>Price: Rs 199</p>
+    <p>Duration: 3 months</p>
+    <p>Gateway: PhonePe</p>
+    <p><span class="status-pill status-active">Active</span></p>
+  </article>
+  <article class="admin-plan">
+    <div class="admin-plan-icon"><i class="fa-solid fa-chart-simple"></i></div>
+    <h2>Subscription Status</h2>
+    <p>Active unlocks: {{ analytics.active_subscriptions }}</p>
+    <p>Pending payments: {{ analytics.pending }}</p>
+    <p>Failed payments: {{ analytics.failed }}</p>
+  </article>
+</section>
+
+<section class="admin-toolbar admin-section">
+  <div class="admin-toolbar-search">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span>Search by payer, amount, status, gateway, order ID, or date.</span>
+  </div>
+  <div class="admin-filter-chips">
+    <span class="admin-filter-chip"><i class="fa-solid fa-circle-check"></i> Successful</span>
+    <span class="admin-filter-chip warn"><i class="fa-solid fa-clock"></i> Pending</span>
+    <span class="admin-filter-chip danger"><i class="fa-solid fa-circle-xmark"></i> Failed</span>
+  </div>
+</section>
+
+<div class="admin-table-wrap admin-section admin-data-panel">
+  <table class="admin-table payments-admin-table modern-admin-table">
+    <thead>
+      <tr>
+        <th>Payer</th>
+        <th>Amount</th>
+        <th>Payment Status</th>
+        <th>Gateway</th>
+        <th>Date</th>
+        <th>Chat Unlock</th>
+        <th>Reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for payment in payments %}
+      <tr data-search-row>
+        <td>
+          <div class="admin-stack">
+            <strong>{{ payment.username }}</strong>
+            <span class="admin-muted">{{ payment.email }}</span>
+          </div>
+        </td>
+        <td><strong>Rs {{ payment.amount }}</strong></td>
+        <td>
+          <div class="admin-stack">
+            <span class="status-pill status-{{ payment.status }}"><i class="fa-solid fa-circle-dot"></i> {{ payment.status }}</span>
+            <span class="admin-muted">{{ payment.payment_status or 'pending' }}</span>
+          </div>
+        </td>
+        <td><span class="admin-count-pill"><i class="fa-solid fa-building-columns"></i> {{ payment.gateway or 'phonepe' }}</span></td>
+        <td>{{ payment.created_at }}</td>
+        <td>
+          <span class="status-pill status-{{ payment.chat_unlock_status }}">
+            <i class="fa-solid fa-unlock-keyhole"></i> {{ payment.chat_unlock_status }}
+          </span>
+        </td>
+        <td>
+          <div class="admin-stack">
+            <strong>Request #{{ payment.request_id or '-' }}</strong>
+            <span class="admin-muted">Order: {{ payment.merchant_order_id or '-' }}</span>
+            <span class="admin-muted">Txn: {{ payment.transaction_id or '-' }}</span>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7">
+          <div class="admin-empty-state">
+            <i class="fa-solid fa-receipt"></i>
+            <strong>No payments found.</strong>
+            <span>Completed and pending chat unlock payments will appear here.</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

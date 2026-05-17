@@ -1,0 +1,35 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Disputes{% endblock %}
+{% block content %}
+<div class="admin-table-wrap admin-section">
+  <table class="admin-table">
+    <thead><tr><th>ID</th><th>Reporter</th><th>Reported User</th><th>Reason</th><th>Description</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for dispute in disputes %}
+      <tr data-search-row>
+        <td>#{{ dispute.id }}</td>
+        <td>{{ dispute.reporter_name }}</td>
+        <td>{{ dispute.reported_name }}</td>
+        <td>{{ dispute.reason }}</td>
+        <td>{{ dispute.description or '-' }}</td>
+        <td><span class="status-pill status-{{ dispute.status }}">{{ dispute.status_label or 'Pending' }}</span></td>
+        <td>{{ dispute.created_at }}</td>
+        <td>
+          <div class="admin-actions dispute-actions">
+            <form method="post" action="{{ url_for('admin_update_dispute_status', dispute_id=dispute.id, status='under_review') }}">
+              <button class="action-btn soft" type="submit">Mark as Under Review</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_update_dispute_status', dispute_id=dispute.id, status='resolved') }}">
+              <button class="action-btn" type="submit">Resolve</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_update_dispute_status', dispute_id=dispute.id, status='rejected') }}">
+              <button class="action-btn danger" type="submit">Reject</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="8">No disputes found</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

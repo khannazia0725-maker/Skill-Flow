@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications - SkillFlow</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=premium-global-2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skillflow_ui.css') }}?v=motion-1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/engagement_pages.css') }}?v=premium-rest-1">
+</head>
+<body class="app-layout engagement-page">
+  <aside class="sidebar">
+    <div class="sidebar-header"><div class="logo-box"><div class="logo-icon"><svg width="28" height="28" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="15" fill="url(#logoGrad)"/><path d="M10 20 Q16 8 22 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M8 14 Q16 26 24 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7"/><defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop offset="0%" stop-color="#9b85ff"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs></svg></div><span class="logo-text">SkillFlow</span></div></div>
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard_page') }}" class="nav-item"><i class="fa-solid fa-home"></i><span>Dashboard</span></a>
+      <a href="{{ url_for('skill_categories_page') }}" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>Skill Categories</span></a>
+      <a href="{{ url_for('search_page') }}" class="nav-item"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></a>
+      <a href="{{ url_for('requests_page') }}" class="nav-item"><i class="fa-solid fa-handshake"></i><span>Requests</span></a>
+      <a href="{{ url_for('chat_page') }}" class="nav-item"><i class="fa-regular fa-message"></i><span>Chat</span></a>
+      <a href="{{ url_for('notifications_page') }}" class="nav-item active"><i class="fa-solid fa-bell"></i><span>Notifications</span>{% if user_nav_unread_count %}<span class="nav-mini-badge">{{ user_nav_unread_count }}</span>{% endif %}</a>
+      <a href="{{ url_for('reviews_page') }}" class="nav-item"><i class="fa-solid fa-star"></i><span>Reviews</span></a>
+      <a href="{{ url_for('daily_activity_page') }}" class="nav-item"><i class="fa-solid fa-chart-line"></i><span>Daily Activity</span></a>
+      <a href="{{ url_for('profile_page') }}" class="nav-item"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    </nav>
+    <div class="sidebar-footer"><a href="{{ url_for('logout') }}" class="nav-item logout-item"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a></div>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-header engagement-header">
+      <div>
+        <h1>Notifications</h1>
+        <p>Request alerts, reminders, reviews, and unread message updates.</p>
+      </div>
+      <form method="post" action="{{ url_for('notifications_mark_read') }}">
+        <button class="engagement-action" type="submit">Mark All Read</button>
+      </form>
+    </div>
+
+    <section class="glass-panel engagement-summary-grid">
+      <div><strong>{{ unread_alerts }}</strong><span>Unread Alerts</span></div>
+      <div><strong>{{ unread_messages }}</strong><span>Unread Messages</span></div>
+      <div><strong>{{ notifications|length }}</strong><span>Total Updates</span></div>
+    </section>
+
+    <section class="glass-panel engagement-list">
+      {% for item in notifications %}
+      {% if item.notification_type == 'message_summary' %}
+      <article class="engagement-list-item notification-card notification-conversation-card is-unread">
+        <img class="notification-avatar" src="{{ item.avatar_url }}" alt="{{ item.sender_name }} avatar" loading="lazy" decoding="async">
+        <div class="notification-conversation-body">
+          <div class="notification-title-row">
+            <h3>{{ item.sender_name }}</h3>
+            <small>{{ item.created_at }}</small>
+          </div>
+          <p>{{ item.message or 'New message' }}</p>
+          <span class="notification-message-count">{{ item.unread_count }} unread message{{ '' if item.unread_count == 1 else 's' }}</span>
+        </div>
+        <a class="notification-open-btn" href="{{ item.open_url }}">Open</a>
+      </article>
+      {% elif item.notification_type == 'premium_renewal' %}
+      <article class="engagement-list-item notification-card premium-renewal-card {{ 'is-unread' if not item.is_read else '' }}">
+        <span class="engagement-icon premium-renewal-icon"><i class="fa-solid fa-crown"></i></span>
+        <div class="premium-renewal-body">
+          <div class="premium-renewal-topline">
+            <h3>{{ item.title }}{% if not item.is_read %}<span class="notification-unread-pill">Unread</span>{% endif %}</h3>
+            <span class="premium-renewal-badge">Premium</span>
+          </div>
+          <p>{{ item.message or 'Your premium renewal reminder is ready.' }}</p>
+          <div class="premium-renewal-actions">
+            <small><i class="fa-regular fa-clock"></i> {{ item.created_at }}</small>
+            <span class="premium-renewal-countdown">
+              {% if item.message and '7 days' in item.message %}Expires in 7 days
+              {% elif item.message and '3 days' in item.message %}Expires in 3 days
+              {% elif item.message and 'tomorrow' in item.message %}Expires tomorrow
+              {% elif item.message and 'expired' in item.message %}Expired today
+              {% else %}Renewal reminder{% endif %}
+            </span>
+            <a class="premium-renewal-button" href="{{ url_for('requests_page') }}">Renew Now</a>
+          </div>
+        </div>
+      </article>
+      {% else %}
+      <article class="engagement-list-item notification-card {{ 'is-unread' if not item.is_read else '' }}">
+        <span class="engagement-icon"><i class="{{ item.icon or 'fa-solid fa-bell' }}"></i></span>
+        <div>
+          <h3>{{ item.title }}{% if not item.is_read %}<span class="notification-unread-pill">Unread</span>{% endif %}</h3>
+          <p>{{ item.message or 'SkillFlow update' }}</p>
+          <small>{{ item.notification_type|title }} - {{ item.created_at }}</small>
+        </div>
+      </article>
+      {% endif %}
+      {% else %}
+      <p class="engagement-empty">No notifications yet.</p>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

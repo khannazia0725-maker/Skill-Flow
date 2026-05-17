@@ -1,0 +1,37 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Email Security{% endblock %}
+{% block content %}
+<section class="admin-grid admin-section">
+  <article class="admin-card"><span>Blocked Attempts</span><strong>{{ stats.attempts }}</strong></article>
+  <article class="admin-card"><span>Flagged Domains</span><strong>{{ stats.domains }}</strong></article>
+</section>
+
+<div class="admin-table-wrap admin-section">
+  <table class="admin-table email-security-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Email</th>
+        <th>Domain</th>
+        <th>Source</th>
+        <th>IP Address</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for attempt in attempts %}
+      <tr data-search-row>
+        <td>#{{ attempt.id }}</td>
+        <td>{{ attempt.email }}</td>
+        <td><span class="status-pill status-unverified">{{ attempt.domain }}</span></td>
+        <td>{{ attempt.source }}</td>
+        <td>{{ attempt.ip_address or '-' }}</td>
+        <td>{{ attempt.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No fake or disposable email attempts found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

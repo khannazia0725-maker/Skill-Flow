@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillFlow - Profile</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=premium-global-2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skillflow_ui.css') }}?v=motion-1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/profile_style.css') }}?v=profile-integrated-settings-2">
+</head>
+<body class="app-layout profile-page">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-box">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="15" fill="url(#logoGrad)"/>
+            <path d="M10 20 Q16 8 22 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M8 14 Q16 26 24 14" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32">
+                <stop offset="0%" stop-color="#9b85ff"/>
+                <stop offset="100%" stop-color="#7C3AED"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="logo-text">SkillFlow</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard_page') }}" class="nav-item"><i class="fa-solid fa-home"></i><span>Dashboard</span></a>
+      <a href="{{ url_for('skill_categories_page') }}" class="nav-item"><i class="fa-solid fa-layer-group"></i><span>Skill Categories</span></a>
+      <a href="{{ url_for('search_page') }}" class="nav-item"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></a>
+      <a href="{{ url_for('requests_page') }}" class="nav-item"><i class="fa-solid fa-handshake"></i><span>Requests</span></a>
+      <a href="{{ url_for('chat_page') }}" class="nav-item"><i class="fa-regular fa-message"></i><span>Chat</span></a>
+      <a href="{{ url_for('notifications_page') }}" class="nav-item">
+        <i class="fa-solid fa-bell"></i><span>Notifications</span>
+        {% if user_nav_unread_count %}<span class="nav-mini-badge">{{ user_nav_unread_count }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('reviews_page') }}" class="nav-item"><i class="fa-solid fa-star"></i><span>Reviews</span></a>
+      <a href="{{ url_for('daily_activity_page') }}" class="nav-item"><i class="fa-solid fa-chart-line"></i><span>Daily Activity</span></a>
+      <a href="{{ url_for('profile_page') }}" class="nav-item active"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{{ url_for('logout') }}" class="nav-item logout-item"><i class="fa-solid fa-arrow-right-from-bracket"></i><span>Logout</span></a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    {% set current_avatar = user.avatar_url or default_avatar %}
+    <div class="profile-shell">
+      <section class="profile-hero-card">
+        <div class="profile-hero-left">
+          {% if current_avatar %}
+          <img id="currentAvatarDisplay" src="{{ current_avatar }}" alt="Profile Avatar" class="profile-hero-avatar">
+          {% else %}
+          <div id="currentAvatarDisplay" class="profile-hero-avatar profile-avatar-empty">SF</div>
+          {% endif %}
+          <div class="profile-hero-copy">
+            <span class="profile-kicker">SkillFlow Profile</span>
+            <h1>{{ user.full_name or user.username }}</h1>
+            <p>@{{ user.username }}</p>
+          </div>
+        </div>
+        <div class="profile-hero-actions">
+          <span class="profile-pill"><i class="fa-solid fa-bolt"></i> {{ user.xp_points or 0 }} XP</span>
+          {% if user.is_premium and user.premium_expiry_date %}
+          <span class="profile-pill premium"><i class="fa-solid fa-crown"></i> Premium Active</span>
+          {% endif %}
+          <span class="profile-pill"><i class="fa-solid fa-fire"></i> {{ user.current_streak or 0 }} Day Streak</span>
+          <button type="button" class="btn-primary profile-edit-top" id="btnEditProfile"><i class="fa-regular fa-pen-to-square"></i> Edit Profile</button>
+        </div>
+      </section>
+
+      <div class="profile-grid">
+        <section class="profile-card profile-main-card profile-editable-section is-editing" data-section="profile">
+          <div class="profile-card-header">
+            <div>
+              <h2 class="section-title">Profile Details</h2>
+              <p>Keep your key SkillFlow information current.</p>
+            </div>
+            <span class="profile-save-status" data-save-status hidden><i class="fa-solid fa-check"></i> Saved</span>
+          </div>
+
+          <form id="profileForm" class="profile-form compact-profile-form">
+            <input type="hidden" id="selectedAvatarUrl" value="{{ current_avatar }}">
+            <input type="hidden" id="phone" value="{{ user.phone or '' }}">
+            <input type="hidden" id="contact_number" value="{{ user.contact_number or '' }}">
+            <input type="hidden" id="instagram_id" value="{{ user.instagram_id or '' }}">
+            <input type="hidden" id="video_description" value="{{ user.video_description or '' }}">
+            {% for category_id in selected_skill_category_ids %}
+            <input type="hidden" name="skillCategories" value="{{ category_id }}" checked>
+            {% endfor %}
+
+            <div class="form-group">
+              <label for="fullName">Full Name</label>
+              <input type="text" id="fullName" name="fullName" value="{{ user.full_name or '' }}" placeholder="Enter your full name">
+            </div>
+            <div class="form-group">
+              <label for="usernameInput">Username</label>
+              <input type="text" id="usernameInput" name="username" value="{{ user.username or '' }}" minlength="3" maxlength="25" pattern="[A-Za-z0-9_]+" placeholder="Choose a username">
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" value="{{ user.email or '' }}" disabled data-always-disabled="true">
+            </div>
+            <div class="form-group">
+              <label for="location">Location</label>
+              <input type="text" id="location" name="location" value="{{ user.location or '' }}" placeholder="Your city or region">
+            </div>
+            <div class="form-group">
+              <label for="skillsOffered">Skills I Can Teach</label>
+              <textarea id="skillsOffered" name="skillsOffered" rows="3" placeholder="Web Development, Python, UI Design">{{ user.skills_offered or '' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label for="skillsWanted">Skills I Want To Learn</label>
+              <textarea id="skillsWanted" name="skillsWanted" rows="3" placeholder="Digital Marketing, Photography">{{ user.skills_wanted or '' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label for="bio">Short Bio</label>
+              <textarea id="bio" name="bio" rows="4" maxlength="500" placeholder="Tell skill partners what you enjoy learning or teaching.">{{ user.bio or '' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label for="video_url">Demo/Tutorial Link</label>
+              <input type="url" id="video_url" name="video_url" value="{{ user.video_url or '' }}" placeholder="https://youtube.com/...">
+            </div>
+            <button type="submit" class="btn-primary profile-save-btn"><i class="fa-solid fa-check"></i> Save Profile</button>
+          </form>
+        </section>
+
+        <aside class="profile-side-stack">
+          <section class="profile-card">
+            <div class="profile-card-header">
+              <h2 class="section-title">Achievement Badges</h2>
+            </div>
+            <div class="profile-badge-list">
+              {% for badge in badges %}
+              <span><i class="{{ badge.icon }}"></i> {{ badge.badge_name }}</span>
+              {% else %}
+              <p>No badges earned yet.</p>
+              {% endfor %}
+            </div>
+          </section>
+
+          <section class="profile-card profile-settings-card profile-editable-section is-editing" data-section="preferences">
+            <div class="profile-card-header">
+              <h2 class="section-title">Privacy Settings</h2>
+            </div>
+            <form id="preferencesForm" class="settings-card-form">
+              <label class="profile-toggle-row">
+                <span><b>Public Profile</b><small>Visible in search and recommendations</small></span>
+                <input type="checkbox" id="profileVisibility" name="profileVisibility" {% if user.profile_visibility %}checked{% endif %}>
+                <i></i>
+              </label>
+              <label class="profile-toggle-row">
+                <span><b>Contact Sharing</b><small>Share contact after paid skill swap</small></span>
+                <input type="checkbox" id="contact_sharing" name="contact_sharing" {% if user.contact_sharing %}checked{% endif %}>
+                <i></i>
+              </label>
+              <button type="submit" class="btn-primary profile-save-btn"><i class="fa-solid fa-check"></i> Save Privacy</button>
+            </form>
+          </section>
+
+          <section class="profile-card profile-settings-card profile-editable-section is-editing" data-section="notifications">
+            <div class="profile-card-header">
+              <h2 class="section-title">Notification Preferences</h2>
+            </div>
+            <form id="notificationsForm" class="settings-card-form">
+              <label class="profile-toggle-row">
+                <span><b>Email Notifications</b><small>Requests, messages, and updates</small></span>
+                <input type="checkbox" id="emailNotifications" name="emailNotifications" {% if user.email_notifications %}checked{% endif %}>
+                <i></i>
+              </label>
+              <label class="profile-toggle-row">
+                <span><b>Skill Match Alerts</b><small>New relevant learning matches</small></span>
+                <input type="checkbox" id="matchNotifications" name="matchNotifications" {% if user.match_notifications %}checked{% endif %}>
+                <i></i>
+              </label>
+              <button type="submit" class="btn-primary profile-save-btn"><i class="fa-solid fa-check"></i> Save Alerts</button>
+            </form>
+          </section>
+
+          <section class="profile-card profile-security-card">
+            <div class="profile-card-header">
+              <h2 class="section-title">Security</h2>
+            </div>
+            <div class="profile-action-stack">
+              <button class="btn-secondary" id="btnChangePassword"><i class="fa-solid fa-lock"></i> Change Password</button>
+              <button class="btn-secondary" id="btnLogoutOtherDevices"><i class="fa-solid fa-shield-halved"></i> Logout Other Devices</button>
+            </div>
+          </section>
+
+          <section class="profile-card profile-danger-card">
+            <div class="profile-card-header">
+              <h2 class="section-title">Danger Zone</h2>
+            </div>
+            <button class="btn-danger" id="btnDeleteAccount"><i class="fa-solid fa-trash"></i> Delete Account</button>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/skillflow_ui.js') }}?v=motion-1"></script>
+  <script src="{{ url_for('static', filename='js/profile_script.js') }}?v=profile-integrated-settings-2"></script>
+</body>
+</html>
